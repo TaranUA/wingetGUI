@@ -4,7 +4,7 @@ A tiny, portable Windows GUI for `winget` — a single `.exe`, no runtime, no
 installer.
 
 ![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6)
-![Size](https://img.shields.io/badge/download-~91%20KB-2ea44f)
+![Size](https://img.shields.io/badge/download-~107%20KB-2ea44f)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 [![Release](https://img.shields.io/github/v/release/TaranUA/wingetGUI)](https://github.com/TaranUA/wingetGUI/releases/latest)
 [![Build](https://img.shields.io/github/actions/workflow/status/TaranUA/wingetGUI/release.yml)](https://github.com/TaranUA/wingetGUI/actions/workflows/release.yml)
@@ -191,12 +191,14 @@ dependency. Size is kept down by:
   drag in COW strings, `std::random_device`, `std::system_error` and the full exception
   machinery; stubbing them lets the linker discard all of it (~45 KB saved).
 - Dropping the compiler identification strings (`-fno-ident`).
-- Storing the icon as PNG frames instead of raw 32-bit bitmaps.
+- Storing only the 256 px icon frame as PNG; the 16/32/48 px frames are 32-bit
+  bitmaps, because Windows only guarantees PNG support at 256 px.
 
 ## Regenerating the icon (optional)
 
-The icon is checked in at `src\app.ico`. It contains 16, 24, 32 and 48 px
-frames compressed as PNG (about 2 KB total). To regenerate it you need Python 3:
+The icon is checked in at `src\app.ico`. It contains 16, 32 and 48 px 32-bit
+bitmap frames plus a 256 px PNG frame (about 18 KB total). To regenerate it you
+need Python 3:
 
 ```powershell
 python .\tools\make_icon.py
@@ -212,6 +214,23 @@ powershell -ExecutionPolicy Bypass -File .\tests\run_tests.ps1
 ```
 
 ## Changelog
+
+### 1.0.4
+
+**Fixed**
+
+- **Blank desktop and shortcut icons on some systems.** `src\app.ico` stored
+  its 16/24/32/48 px frames as PNG. Windows only guarantees PNG-compressed
+  frames at 256×256; smaller PNG frames can be rejected by the shell's icon
+  cache, which then falls back to the generic page icon. The small frames are
+  now standard 32-bit bitmaps (16, 32 and 48 px) and only the 256 px frame stays
+  compressed. The 24 px frame was dropped because Windows scales 16/32 to it
+  cleanly; the artwork is unchanged.
+
+**Changed**
+
+- `WingetGUI.exe` is about 107 KB instead of 91 KB: 32-bit bitmap icon frames
+  cost roughly 4 bytes per pixel, while the 256 px frame stays a few KB of PNG.
 
 ### 1.0.3
 

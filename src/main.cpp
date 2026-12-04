@@ -1972,7 +1972,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 }
 
 void LogStartupBanner() {
-    PostLog(L"Winget Update Manager 1.0.3");
+    PostLog(L"Winget Update Manager 1.0.4");
     PostLog(theme::IsDark() ? L"Theme: dark." : L"Theme: light.");
     if (g_elevated) {
         PostLog(L"Running with administrator rights.");

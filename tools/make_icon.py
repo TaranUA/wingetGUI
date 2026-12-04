@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
-"""Generate src/app.ico (16/24/32/48 px, 32bpp BGRA) with no external deps.
+"""Generate src/app.ico with no external deps.
 
 Design: rounded blue tile with a white "download/update" arrow.
+
+Frames: 16/32/48 px as 32bpp BGRA bitmaps plus a 256 px PNG. Windows only
+supports PNG-compressed frames at 256x256; at smaller sizes the shell expects
+bitmaps, and PNG frames there are a known cause of blank icons. 24 px is
+omitted because Windows scales 16/32 to it cleanly, which keeps the file small.
+
 Run from the repo root:  python tools/make_icon.py
 """
 import math
@@ -9,7 +15,7 @@ import os
 import struct
 import zlib
 
-SIZES = [16, 24, 32, 48]
+SIZES = [16, 32, 48, 256]
 SS = 4  # supersampling factor for anti-aliasing
 
 BG_TOP = (58, 132, 246)
@@ -106,10 +112,10 @@ def bmp_payload(px, size):
 
 
 def png_payload(px, size):
-    """Encode the pixels as a PNG; ICO supports PNG frames from Windows Vista on.
+    """Encode the pixels as a PNG. Only 256x256 frames are officially supported.
 
-    PNG frames are much smaller than raw BGRA bitmap frames, which keeps the
-    executable (and the .ico file itself) small.
+    A 256 px bitmap would cost ~262 KB, while this PNG is a few KB, so the
+    largest frame is the only one stored compressed.
     """
     raw = bytearray()
     for y in range(size):
@@ -135,7 +141,10 @@ def main():
 
     images = []
     for size in SIZES:
-        images.append((size, png_payload(render(size), size)))
+        px = render(size)
+        # Bitmaps up to 48 px (universally decoded); PNG only at 256.
+        payload = png_payload(px, size) if size >= 256 else bmp_payload(px, size)
+        images.append((size, payload))
 
     header = struct.pack("<HHH", 0, 1, len(images))
     offset = 6 + 16 * len(images)
